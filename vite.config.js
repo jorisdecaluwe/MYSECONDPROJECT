@@ -28,6 +28,7 @@ function liveQuotes() {
 }
 
 export default defineConfig({
+  base: process.env.GITHUB_PAGES === "true" ? "/MYSECONDPROJECT/" : "/",
   plugins: [liveQuotes()],
   server: { port: 5174 },
   preview: { port: 4174 },

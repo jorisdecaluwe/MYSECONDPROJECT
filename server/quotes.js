@@ -60,6 +60,7 @@ export async function fetchQuotes() {
     throw new Error("Quote feed unavailable");
   }
   return {
+    fetchedAt: Date.now(),
     fx: { eurUsd, gbpPerEur: eurGbp },
     markets,
   };

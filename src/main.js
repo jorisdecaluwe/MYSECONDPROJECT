@@ -70,7 +70,8 @@ const billionsText = (bnEur) => {
 
 const billions = (bnEur) => `<span data-bn="${bnEur}">${billionsText(bnEur)}</span>`;
 
-const quoteState = { status: "loading" };
+const quoteState = { status: "loading", snapshot: !import.meta.env.DEV };
+const quotesUrl = import.meta.env.DEV ? "/api/quotes" : `${import.meta.env.BASE_URL}quotes.json`;
 
 const formatQuoteTime = (ms, timeZone) =>
   new Intl.DateTimeFormat("en-GB", {
@@ -83,21 +84,31 @@ const formatQuoteTime = (ms, timeZone) =>
   }).format(new Date(ms));
 
 const statusLine = () => {
-  if (quoteState.status === "loading") return "Connecting to the live quote feed…";
+  if (quoteState.status === "loading") {
+    return quoteState.snapshot ? "Loading the latest published prices…" : "Connecting to the live quote feed…";
+  }
   if (quoteState.status === "offline") return "Live feed unavailable. Showing the last reference close.";
   const market = marketById(state.market);
   const when = market.quoteTime ? formatQuoteTime(market.quoteTime, market.quoteTz) : "";
-  const mode = market.session === "open" ? "Live" : "Market closed";
-  return `${mode} · ${market.index} ${when}. Points stay in index points. Taxes, fees, and sector weights stay on the reference book.`;
+  const mode = market.session === "open" && !quoteState.snapshot ? "Live" : market.session === "open" ? "Delayed" : "Market closed";
+  const refresh = quoteState.snapshot ? " Published prices refresh about every 30 minutes." : "";
+  return `${mode} · ${market.index} ${when}. Points stay in index points. Taxes, fees, and sector weights stay on the reference book.${refresh}`;
 };
 
-const fxLine = () =>
-  `EUR/USD ${FX.eurUsd.toFixed(4)} · EUR/GBP ${FX.gbpPerEur.toFixed(4)}. ${quoteState.status === "ok" ? "Exchange rates follow the live feed." : "Reference rates until the feed connects."} The UK dividend allowance uses the live euro–pound rate.`;
+const fxLine = () => {
+  const rates = quoteState.status !== "ok"
+    ? "Reference rates until the feed connects."
+    : quoteState.snapshot
+      ? "Exchange rates follow the published snapshot."
+      : "Exchange rates follow the live feed.";
+  return `EUR/USD ${FX.eurUsd.toFixed(4)} · EUR/GBP ${FX.gbpPerEur.toFixed(4)}. ${rates} The UK dividend allowance uses the live euro–pound rate.`;
+};
 
 const dotClass = () => {
   if (quoteState.status === "offline") return "live-dot is-off";
   if (quoteState.status !== "ok") return "live-dot";
-  return marketById(state.market).session === "open" ? "live-dot is-open" : "live-dot is-closed";
+  if (quoteState.snapshot || marketById(state.market).session !== "open") return "live-dot is-closed";
+  return "live-dot is-open";
 };
 
 const tipText = (lines) => lines.map(esc).join("&#10;");
@@ -496,7 +507,7 @@ const applyQuotes = (payload) => {
 
 const refreshQuotes = async () => {
   try {
-    const response = await fetch("/api/quotes");
+    const response = await fetch(quotesUrl, { cache: "no-store" });
     if (!response.ok) throw new Error(String(response.status));
     applyQuotes(await response.json());
   } catch {

@@ -3,3 +3,4 @@ dist
 .cache
 .tools
 .DS_Store
+public/quotes.json
