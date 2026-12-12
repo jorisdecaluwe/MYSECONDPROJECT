@@ -1,0 +1,14 @@
+{
+  "name": "mysecondproject",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "with-node.cmd",
+    "build": "with-node.cmd build",
+    "preview": "with-node.cmd preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}
